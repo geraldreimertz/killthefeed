@@ -1,6 +1,6 @@
 {
   "name": "kill-the-feed",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Hides the endless feeds on social sites. Posts, search and everything you open on purpose keep working.",
   "homepage": "https://github.com/geraldreimertz/killthefeed",
