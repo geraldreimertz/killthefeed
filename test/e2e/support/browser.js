@@ -6,7 +6,12 @@ import { launchWithExtension } from '../../../build/extension-browser.js';
 
 const fixtureFolder = fileURLToPath(new URL('../fixtures', import.meta.url));
 
-/** Which stand-in page answers for which site. No test ever reaches the real sites. */
+/**
+ * Which stand-in page answers for which site. No test ever reaches the real sites.
+ *
+ * Some sites serve more than one kind of page at the same address. A test asks
+ * for another stand-in by adding `?stand-in=<name>` to the address.
+ */
 const STAND_INS = {
   'www.instagram.com': 'instagram.html',
   'www.reddit.com': 'reddit.html',
@@ -14,6 +19,11 @@ const STAND_INS = {
   'x.com': 'x.html',
   'www.youtube.com': 'youtube.html',
 };
+
+function standInFor(url) {
+  const requested = url.searchParams.get('stand-in');
+  return requested ? `${requested}.html` : STAND_INS[url.hostname];
+}
 
 /**
  * Starts a browser with the built extension installed, in which the supported
@@ -32,7 +42,7 @@ export async function launchWithStandIns() {
     const request = route.request();
     webRequests.push({ url: request.url(), type: request.resourceType() });
 
-    const standIn = STAND_INS[new URL(request.url()).hostname];
+    const standIn = standInFor(new URL(request.url()));
     if (!standIn) return route.abort();
     return route.fulfill({
       contentType: 'text/html',

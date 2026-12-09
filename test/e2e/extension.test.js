@@ -175,6 +175,8 @@ test('X: news and trends leave the side column on every page', async () => {
     assert.equal(await isShown(page, '#happening'), false, path);
     assert.equal(await isShown(page, '#search'), true, path);
     assert.equal(await isShown(page, '#who-to-follow'), true, path);
+    // The trends list is a timeline too, but not the one the timeline rule is about.
+    assert.equal(await noteIn(page, '[data-testid="sidebarColumn"] section'), 'none', path);
     await page.close();
   }
 });
@@ -221,6 +223,60 @@ test('X: a timeline refilled in place for another page is shown', async () => {
 
   await page.locator('[data-screen="someone"] article').waitFor({ state: 'visible' });
   assert.equal(await noteIn(page, TIMELINE), 'none');
+  await page.close();
+});
+
+/** X's rewritten web client, which some people get at the same addresses. */
+const rewrittenX = (path) => `https://x.com${path}?stand-in=x-rewritten`;
+const REWRITTEN_TIMELINE = 'main section';
+
+test('X, rewritten client: the home timeline goes, writing a post stays possible', async () => {
+  const page = await open(rewrittenX('/home'));
+
+  assert.equal(await isShown(page, 'main article'), false);
+  assert.equal(await isShown(page, '#new-posts'), false);
+  assert.equal(await isShown(page, '#composer'), true);
+  assert.equal(await noteIn(page, REWRITTEN_TIMELINE), NOTE);
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await settle(page);
+  assert.equal(await page.evaluate(() => window.pagesLoaded), 0);
+  await page.close();
+});
+
+test('X, rewritten client: a single post is left alone', async () => {
+  const page = await open(rewrittenX('/someone/status/1234567890'));
+
+  assert.equal(await isShown(page, 'main article'), true);
+  assert.equal(await isShown(page, '#new-posts'), true);
+  assert.equal(await noteIn(page, REWRITTEN_TIMELINE), 'none');
+  await page.close();
+});
+
+test('X, rewritten client: news, trends and live streams leave the side column on every page', async () => {
+  for (const path of ['/home', '/someone/status/1234567890']) {
+    const page = await open(rewrittenX(path));
+
+    for (const card of ['#news', '#happening', '#live']) {
+      assert.equal(await isShown(page, card), false, `${card} on ${path}`);
+    }
+    for (const card of ['#search', '#premium', '#who-to-follow', 'nav']) {
+      assert.equal(await isShown(page, card), true, `${card} on ${path}`);
+    }
+    await page.close();
+  }
+});
+
+test('X, rewritten client: the next page shows once the app has swapped its timeline in', async () => {
+  const page = await open(rewrittenX('/home'));
+
+  const swapped = page.evaluate(() => window.app.go('/someone/status/1234567890', 'post', 400));
+  await page.waitForURL('**/status/**');
+  assert.equal(await isShown(page, '[data-screen="home"] article'), false, 'while the app still shows it');
+
+  await swapped;
+  assert.equal(await isShown(page, '[data-screen="post"] article'), true);
+  assert.equal(await noteIn(page, REWRITTEN_TIMELINE), 'none');
   await page.close();
 });
 

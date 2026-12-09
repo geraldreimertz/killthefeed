@@ -26,8 +26,8 @@
               </div>
             </div>
             <div id="happening">
-              <section role="region">
-                <h1>Trending now</h1>
+              <section role="region" aria-labelledby="accessible-list-0">
+                <h1 id="accessible-list-0">Trending now</h1>
                 <div aria-label="Timeline: Trending now">
                   <div data-testid="trend">#SomeTrend</div>
                 </div>
@@ -48,8 +48,8 @@
       const timeline = (name) => `
         <div role="status"><button><div data-testid="pillLabel">New posts</div></button></div>
         <div id="composer">What is happening?!</div>
-        <section role="region" data-screen="${name}">
-          <h1>${name}</h1>
+        <section role="region" aria-labelledby="accessible-list-1" data-screen="${name}">
+          <h1 id="accessible-list-1">${name}</h1>
           <div aria-label="Timeline: ${name}">
             <article data-testid="tweet">First post on ${name}</article>
             <article data-testid="tweet">Second post on ${name}</article>

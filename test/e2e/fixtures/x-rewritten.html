@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>X stand-in, rewritten web client</title>
+    <style>
+      article {
+        height: 600px;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Like X's rewritten web client: no data-testid, ids only for headings.
+      Every timeline is a section labelled by a hidden heading, and the side
+      column is an aside of cards.
+    -->
+    <div>
+      <main>
+        <div>
+          <header>
+            <h1 class="sr-only">Home</h1>
+            <div role="tablist">
+              <button role="tab">For you</button>
+              <button role="tab">Following</button>
+            </div>
+          </header>
+          <div id="composer"><form><textarea placeholder="What's happening?"></textarea></form></div>
+          <div id="page"></div>
+        </div>
+      </main>
+
+      <aside>
+        <div>
+          <div>
+            <div id="search"><form role="search"><input placeholder="Search" /></form></div>
+            <section id="premium">
+              <h2>Subscribe to Premium</h2>
+              <a href="/i/premium_sign_up">Subscribe</a>
+            </section>
+            <section id="live">
+              <h2>Live on X</h2>
+              <ul data-fleetline-rows="true">
+                <li><a href="/i/broadcasts/1abc">A live stream</a></li>
+              </ul>
+            </section>
+            <section id="news">
+              <div><h2>Today's News</h2><button aria-label="Close">×</button></div>
+              <div><a href="/i/trending/2123984139775041892">A headline</a></div>
+            </section>
+            <section id="happening">
+              <div><h2>What's happening</h2></div>
+              <div>
+                <section aria-labelledby="trends-heading">
+                  <h2 id="trends-heading" class="sr-only">Trending now</h2>
+                  <div><a href="/search?q=%23SomeTrend">#SomeTrend</a></div>
+                </section>
+              </div>
+              <a href="/explore">Show more</a>
+            </section>
+            <section id="who-to-follow">
+              <div><h2>Who to follow</h2></div>
+              <div data-who-to-follow=""><div role="link">Someone</div></div>
+              <a href="/i/connect_people">Show more</a>
+            </section>
+            <nav aria-label="Footer"><a href="/tos">Terms</a></nav>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <script>
+      // A small single-page app: every page brings its own timeline, which
+      // takes the place of the one before.
+      const page = document.querySelector('#page');
+      window.pagesLoaded = 0;
+
+      function show(name) {
+        page.innerHTML = `
+          <section aria-labelledby="timeline-heading" data-screen="${name}">
+            <h2 id="timeline-heading" class="sr-only">Timeline</h2>
+            <div>
+              <div role="status" id="new-posts">New posts</div>
+              <div>
+                <ul>
+                  <li data-index="0"><div role="link"><article>First post on ${name}</article></div></li>
+                  <li data-index="1"><div role="link"><article>Second post on ${name}</article></div></li>
+                </ul>
+                <div id="next-page"></div>
+              </div>
+            </div>
+          </section>`;
+
+        // The timeline loads its next page when the marker at its end comes into view.
+        new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) window.pagesLoaded += 1;
+        }).observe(page.querySelector('#next-page'));
+      }
+
+      window.app = {
+        /** Changes the address at once and the timeline `delay` milliseconds later. */
+        go(path, name, delay = 0) {
+          history.pushState({}, '', path);
+          return new Promise((done) =>
+            setTimeout(() => {
+              show(name);
+              done();
+            }, delay),
+          );
+        },
+      };
+
+      show(location.pathname.slice(1));
+    </script>
+  </body>
+</html>
